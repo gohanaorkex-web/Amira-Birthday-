@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة الإدارة</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,system-ui,sans-serif;background:#120a24;color:#fff;min-height:100vh}
+  h1{font-size:20px;margin:0}
+  h2{font-size:16px;color:#e8b4a8;margin:0 0 12px}
+  .hidden{display:none!important}
+  /* login */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:rgba(255,255,255,.04);border:1px solid #d9a77a55;border-radius:16px;padding:22px;width:100%;max-width:380px}
+  label{display:block;font-size:13px;color:#e8b4a8;margin:12px 0 6px}
+  input,textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d9a77a88;background:#0d0719;color:#fff;font:inherit;font-size:15px}
+  textarea{min-height:160px;resize:vertical;line-height:1.7}
+  input[type=range]{padding:0}
+  input[type=color]{height:44px;padding:4px}
+  button{padding:11px 18px;border:none;border-radius:12px;background:linear-gradient(135deg,#f3d1c4,#d9a77a);color:#4a0d1f;font:inherit;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid #d9a77a;color:#fff}
+  button.danger{background:#7a1f35;color:#fff}
+  .err{color:#ff9aa8;min-height:20px;margin-top:10px;font-size:14px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  /* dashboard */
+  #dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;padding:16px;min-height:100vh}
+  header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .panel{background:rgba(255,255,255,.04);border:1px solid #d9a77a33;border-radius:16px;padding:18px}
+  .field{margin-bottom:6px}
+  .hint{font-size:12px;color:#c9a9a3;margin-top:4px}
+  .preview{position:sticky;top:16px;height:calc(100vh - 120px);min-height:520px}
+  .preview iframe{width:100%;height:100%;border:1px solid #d9a77a55;border-radius:16px;background:#000}
+  .note{background:#2a1a0f;border:1px solid #d9a77a;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;color:#f1d9b5}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#e8b4a8;color:#4a0d1f;padding:10px 18px;border-radius:20px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media (max-width:860px){#dash{grid-template-columns:1fr}.preview{position:relative;top:0;height:560px}}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<section id="login">
+  <div class="card">
+    <h1>تسجيل دخول الإدارة</h1>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="pw">كلمة السر</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="btn-row"><button id="login-btn">دخول</button></div>
+    <div class="err" id="login-err"></div>
+  </div>
+</section>
+
+<!-- Dashboard -->
+<section id="dash" class="hidden">
+  <header>
+    <h1>لوحة الإدارة</h1>
+    <div class="btn-row" style="margin:0">
+      <button class="ghost" id="reset">إلغاء التعديلات</button>
+      <button class="ghost" id="logout">خروج</button>
+      <button id="export">تصدير config.js</button>
+    </div>
+  </header>
+
+  <div>
+    <div class="panel note" style="margin-bottom:16px">
+      التعديلات بتتحفظ تلقائيًا على المتصفح ده بس، وبتظهر في المعاينة. عشان الزوار يشوفوها على الموقع: اضغطي <b>تصدير config.js</b> وارفعي الملف بدل الملف القديم في GitHub.
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <h2>النصوص</h2>
+      <div class="field"><label>اسم الشخص</label><input data-key="name"></div>
+      <div class="field"><label>الرسالة الترحيبية</label><input data-key="introMessage"></div>
+      <div class="field"><label>نص زر المفاجأة</label><input data-key="buttonText"></div>
+      <div class="field"><label>الرسالة (الظرف)</label><textarea data-key="letter"></textarea></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <h2>الحركة والشكل</h2>
+      <div class="field"><label>لون النجوم</label><input type="color" data-key="starColor"></div>
+      <div class="field"><label>عدد النجوم: <span data-out="particles"></span></label><input type="range" min="30" max="300" step="5" data-key="particles" data-type="number"></div>
+      <div class="field"><label>سرعة الكتابة (ms لكل حرف)</label><input type="range" min="10" max="150" step="5" data-key="typeSpeed" data-type="number"></div>
+      <div class="field"><label>التأخير قبل الكتابة (ms)</label><input type="number" min="0" step="100" data-key="typeDelay" data-type="number"></div>
+      <div class="field"><label>الخط</label>
+        <select data-key="font">
+          <option value="Cairo, system-ui, sans-serif">Cairo</option>
+          <option value="'Great Vibes', cursive">Great Vibes (خط مزخرف)</option>
+          <option value="system-ui, sans-serif">خط النظام</option>
+        </select>
+      </div>
+      <div class="field"><label>خط الاسم في الافتتاحية</label>
+        <select data-key="nameFont">
+          <option value="'Great Vibes', cursive">Great Vibes (مزخرف)</option>
+          <option value="Cairo, system-ui, sans-serif">Cairo</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <h2>الموسيقى</h2>
+      <div class="field"><label>اسم المقطع</label><input data-key="music.title"></div>
+      <div class="field"><label>مسار الملف (مثال: music/song.mp3)</label><input data-key="music.src"></div>
+      <div class="hint">ارفعي ملف الـ mp3 في فولدر <b>music</b> على GitHub بنفس الاسم، وبعدين اكتبي المسار هنا.</div>
+      <div class="field"><label>اختيار ملف من جهازك (لتسمية المسار تلقائيًا)</label><input type="file" id="music-file" accept=".mp3,.wav,.ogg,.m4a,audio/*"></div>
+      <div class="field"><label>مستوى الصوت: <span data-out="music.volume"></span></label><input type="range" min="0" max="1" step="0.01" data-key="music.volume" data-type="number"></div>
+      <div class="field"><label>مدة الـ Fade In (ms)</label><input type="number" min="0" step="250" data-key="music.fadeMs" data-type="number"></div>
+    </div>
+
+    <div class="panel">
+      <h2>الدخول للموقع</h2>
+      <div class="field"><label>كلمة السر لزوار الموقع</label><input data-key="password"></div>
+      <div class="hint">دي كلمة السر اللي هيدخل بيها الزوار على الموقع، مش كلمة سر الإدارة.</div>
+    </div>
+  </div>
+
+  <div class="preview panel" style="padding:10px">
+    <iframe id="frame" src="index.html?preview=1"></iframe>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+/* ===== Admin credentials =====
+   Email is plain. The password is stored only as a SHA-256 hash. */
+const ADMIN_EMAIL = "bodeyemad763@gmail.com";
+const ADMIN_HASH  = "6d3b6de62cecb7dec06d586a038d41175c1430515cb433ddb5b7d50e943b8f66";
+
+const $ = s => document.querySelector(s);
+const DRAFT_KEY = "amira_draft";
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* ---------- Login ---------- */
+async function login() {
+  const email = $("#email").value.trim().toLowerCase();
+  const pw = $("#pw").value;
+  if (email !== ADMIN_EMAIL.toLowerCase() || (await sha256(pw)) !== ADMIN_HASH) {
+    $("#login-err").textContent = "البريد أو كلمة السر غلط";
+    $("#pw").value = "";
+    return;
+  }
+  sessionStorage.setItem("amira_admin", "1");
+  enter();
+}
+$("#login-btn").onclick = login;
+$("#pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+$("#logout").onclick = () => { sessionStorage.removeItem("amira_admin"); location.reload(); };
+
+function enter() {
+  $("#login").classList.add("hidden");
+  $("#dash").classList.remove("hidden");
+  loadDraft();
+  bindAll();
+  refreshPreview();
+}
+if (sessionStorage.getItem("amira_admin") === "1") enter();
+
+/* ---------- Draft state ---------- */
+let draft = null;
+function baseConfig() { return JSON.parse(JSON.stringify(CONFIG)); }
+function loadDraft() {
+  const saved = localStorage.getItem(DRAFT_KEY);
+  draft = saved ? JSON.parse(saved) : baseConfig();
+  // make sure nested music object exists
+  draft.music = Object.assign(baseConfig().music, draft.music || {});
+}
+function saveDraft() {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  clearTimeout(saveDraft.t);
+  saveDraft.t = setTimeout(refreshPreview, 350);
+}
+function getPath(obj, path) { return path.split(".").reduce((o, k) => o?.[k], obj); }
+function setPath(obj, path, val) {
+  const keys = path.split("."); const last = keys.pop();
+  const target = keys.reduce((o, k) => o[k], obj);
+  target[last] = val;
+}
+
+function bindAll() {
+  document.querySelectorAll("[data-key]").forEach(el => {
+    const key = el.dataset.key;
+    const val = getPath(draft, key);
+    el.value = val ?? "";
+    updateOut(key);
+    el.oninput = () => {
+      const v = el.dataset.type === "number" ? Number(el.value) : el.value;
+      setPath(draft, key, v);
+      updateOut(key);
+      saveDraft();
+    };
+  });
+}
+function updateOut(key) {
+  const out = document.querySelector(`[data-out="${key}"]`);
+  if (out) out.textContent = getPath(draft, key);
+}
+
+/* Music file picker: sets the path, file must be uploaded to /music on GitHub */
+$("#music-file").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const path = "music/" + f.name;
+  draft.music.src = path;
+  document.querySelector('[data-key="music.src"]').value = path;
+  saveDraft();
+  toast("تم تحديد المسار. ارفعي الملف في فولدر music على GitHub");
+};
+
+function refreshPreview() {
+  $("#frame").contentWindow.location.reload();
+}
+
+/* ---------- Export ---------- */
+$("#export").onclick = () => {
+  const out =
+`/* ==========================================================
+   Generated from the admin dashboard. Replace the old config.js with this file.
+   ========================================================== */
+const CONFIG = ${JSON.stringify(draft, null, 2)};
+
+/* Preview only: the admin preview loads the draft from this browser */
+(function () {
+  if (location.search.includes("preview=1")) {
+    const d = localStorage.getItem("amira_draft");
+    if (d) Object.assign(CONFIG, JSON.parse(d));
+  }
+})();
+`;
+  const url = URL.createObjectURL(new Blob([out], { type: "text/javascript" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "config.js";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("تم التصدير. ارفعي config.js على GitHub");
+};
+
+$("#reset").onclick = () => {
+  if (!confirm("نرجع للنصوص الأصلية؟")) return;
+  localStorage.removeItem(DRAFT_KEY);
+  loadDraft(); bindAll(); refreshPreview();
+  toast("تم الرجوع للنسخة الأصلية");
+};
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2800);
+}
+</script>
+</body>
+</html>
